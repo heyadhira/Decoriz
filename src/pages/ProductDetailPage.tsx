@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { ProductCard } from '../components/ProductCard';
-import { Heart, ShoppingCart, Check, Truck, Package, Lock, CheckSquare, CircleHelp, RotateCcw, FileText, ChevronDown, CheckCircle, Star, Share2, Copy, Home, ChevronRight } from 'lucide-react';
+import { Heart, ShoppingCart, Check, Truck, Package, Lock, CheckSquare, CircleHelp, RotateCcw, FileText, ChevronDown, CheckCircle, Star, Share2, Copy, Home, ChevronRight, ChevronLeft } from 'lucide-react';
 import { ImageWithFallback } from '../components/figma/ImageWithFallback';
 import { AuthContext } from '../context/AuthContext';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
@@ -13,6 +13,13 @@ import { optimizeImage } from "../utils/optimizeImage";
 import { useInView } from "react-intersection-observer";
 import LazyShow from "../components/LazyShow";
 import watermark from "../assets/watermark.png";
+import Scratched from "../assets/s.png";
+import Black from "../assets/black.png";
+import White from "../assets/white.png";
+import Brown from "../assets/brown.png";
+import CardBoard from "../assets/cardboard.png";
+import Frame from "../assets/frm.png";
+import Bubble from "../assets/bubble.png";
 
 
 
@@ -34,10 +41,231 @@ export default function ProductDetailPage() {
   const [defaultSize, setDefaultSize] = useState('');
   const [defaultFormat, setDefaultFormat] = useState<'Rolled' | 'Canvas' | 'Frame'>('Rolled');
   const [zoom, setZoom] = useState(1);
+  const [origin, setOrigin] = useState<string>('50% 50%');
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [thumbLimit, setThumbLimit] = useState(6);
 
 
   const imageContainerRef = useRef(null);
+  const thumbStripRef = useRef<HTMLDivElement | null>(null);
+  const touchXRef = useRef<number | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const nearestTimeoutRef = useRef<number | null>(null);
+  const scrollThumbs = (dir: 'left' | 'right') => {
+    const el = thumbStripRef.current;
+    if (!el) return;
+    const firstChild = el.firstElementChild as HTMLElement | null;
+    const itemWidth = firstChild?.offsetWidth ?? 80;
+    const gap = parseFloat(getComputedStyle(el).gap || '12') || 12;
+    const step = itemWidth + gap;
+    const perPage = Math.max(1, Math.floor(el.clientWidth / step));
+    const pageAmount = perPage * step - gap;
+    el.scrollBy({ left: dir === 'right' ? pageAmount : -pageAmount, behavior: 'smooth' });
+  };
+  const handleThumbWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    const el = thumbStripRef.current;
+    if (!el) return;
+    if (Math.abs(e.deltaX) < Math.abs(e.deltaY)) {
+      e.preventDefault();
+      el.scrollBy({ left: e.deltaY, behavior: 'smooth' });
+    }
+  };
+  const updateThumbScrollState = () => {
+    const el = thumbStripRef.current;
+    if (!el) {
+      setCanScrollLeft(false);
+      setCanScrollRight(false);
+      return;
+    }
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    const left = el.scrollLeft;
+    const hasOverflow = el.scrollWidth > el.clientWidth + 2;
+    if (hasOverflow) {
+      setCanScrollLeft(left > 2);
+      setCanScrollRight(left < maxScroll - 2);
+    } else {
+      const idx = selectedIndex;
+      setCanScrollLeft(idx > 0);
+      setCanScrollRight(idx < Math.max(0, thumbItems.length - 1));
+    }
+  };
+  const handleThumbTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    touchXRef.current = e.touches[0]?.clientX ?? null;
+  };
+  const handleThumbTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const el = thumbStripRef.current;
+    if (!el) return;
+    const prev = touchXRef.current;
+    const cur = e.touches[0]?.clientX ?? null;
+    if (prev != null && cur != null) {
+      const dx = prev - cur;
+      el.scrollBy({ left: dx, behavior: 'instant' as ScrollBehavior });
+      touchXRef.current = cur;
+    }
+  };
+  const handleThumbTouchEnd = () => {
+    touchXRef.current = null;
+  };
+  const handleThumbClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = thumbStripRef.current;
+    if (!el) return;
+    const target = (e.target as HTMLElement).closest('.thumb-item') as HTMLElement | null;
+    if (!target || !el.contains(target)) return;
+    const idx = Array.prototype.indexOf.call(el.children, target);
+    const child = el.children[idx] as HTMLElement | undefined;
+    if (child) {
+      const centerLeft = child.offsetLeft - el.clientWidth / 2 + child.clientWidth / 2;
+      el.scrollTo({ left: Math.max(0, centerLeft), behavior: 'smooth' });
+    }
+  };
+  const handleThumbKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      handleArrow('right');
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      handleArrow('left');
+    }
+  };
+
+  useEffect(() => {
+    const el = thumbStripRef.current;
+    if (!el) return;
+    el.scrollTo({ left: 0, behavior: 'smooth' });
+    updateThumbScrollState();
+  }, [selectedFormat, selectedColor]);
+  
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 640px)');
+    const update = () => setThumbLimit(mq.matches ? 3 : 6);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+  useEffect(() => {
+    const el = thumbStripRef.current;
+    updateThumbScrollState();
+    if (!el) return;
+    const onScroll = () => {
+      updateThumbScrollState();
+      if (nearestTimeoutRef.current) {
+        window.clearTimeout(nearestTimeoutRef.current);
+        nearestTimeoutRef.current = null;
+      }
+      nearestTimeoutRef.current = window.setTimeout(() => {
+        selectNearestFromScroll();
+      }, 80);
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [thumbStripRef.current]);
+
+  const thumbItems = useMemo(() => {
+    const items: Array<{ src: string; alt: string; onClick: () => void; selected: boolean; label?: string }> = [];
+    if (!product) return items;
+    items.push({
+      src: product.image,
+      alt: product?.name || 'Product',
+      onClick: () => setSelectedImage(product.image),
+      selected: selectedImage === product.image,
+    });
+    if (selectedFormat === 'Frame' && product.imagesByColor) {
+      Object.entries(product.imagesByColor).forEach(([color, url]) => {
+        if (url) {
+          items.push({
+            src: url,
+            alt: color,
+            onClick: () => {
+              setSelectedImage(url);
+              setSelectedColor(color);
+            },
+            selected: selectedImage === url,
+          });
+        }
+      });
+    }
+    if (product.extraImages?.length) {
+      product.extraImages.forEach((img: string, index: number) => {
+        items.push({
+          src: img,
+          alt: `Product image ${index + 1}`,
+          onClick: () => setSelectedImage(img),
+          selected: selectedImage === img,
+        });
+      });
+    }
+    items.push({
+      src: Scratched,
+      alt: 'Frame Body',
+      onClick: () => setSelectedImage(Scratched),
+      selected: selectedImage === Scratched,
+      label: 'Frame Body',
+    });
+    const materialLabel =
+      selectedFormat === 'Canvas'
+        ? 'Canvas Material'
+        : selectedFormat === 'Rolled'
+        ? 'Rolled Material'
+        : 'Frame Material';
+    [White, Black, Brown, Frame, CardBoard, Bubble].forEach((src, i) => {
+      items.push({
+        src,
+        alt: materialLabel,
+        onClick: () => setSelectedImage(src),
+        selected: selectedImage === src,
+        label: materialLabel,
+      });
+    });
+    return items;
+  }, [product, selectedImage, selectedFormat, selectedColor]);
+
+  const limitedThumbs = useMemo(() => thumbItems.slice(0, thumbLimit), [thumbItems, thumbLimit]);
+  const selectedIndex = useMemo(() => {
+    const idx = thumbItems.findIndex((i) => i.selected);
+    return idx >= 0 ? idx : 0;
+  }, [thumbItems]);
+  const selectNearestFromScroll = () => {
+    const el = thumbStripRef.current;
+    if (!el || !thumbItems.length) return;
+    const center = el.scrollLeft + el.clientWidth / 2;
+    let nearestIdx = 0;
+    let nearestDist = Infinity;
+    for (let i = 0; i < el.children.length; i++) {
+      const child = el.children[i] as HTMLElement;
+      const childCenter = child.offsetLeft + child.clientWidth / 2;
+      const dist = Math.abs(childCenter - center);
+      if (dist < nearestDist) {
+        nearestDist = dist;
+        nearestIdx = i;
+      }
+    }
+    const item = thumbItems[nearestIdx];
+    if (item && !item.selected) item.onClick();
+  };
+  const selectByIndex = (idx: number) => {
+    if (!thumbItems.length) return;
+    const clamped = Math.max(0, Math.min(idx, thumbItems.length - 1));
+    const item = thumbItems[clamped];
+    if (item) {
+      item.onClick();
+      const el = thumbStripRef.current;
+      const child = el?.children?.[clamped] as HTMLElement | undefined;
+      if (child) child.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  };
+  const handleArrow = (dir: 'left' | 'right') => {
+    const nextIdx = dir === 'left' ? selectedIndex - 1 : selectedIndex + 1;
+    selectByIndex(nextIdx);
+    updateThumbScrollState();
+  };
+  useEffect(() => {
+    updateThumbScrollState();
+  }, [selectedIndex, thumbItems.length]);
 
 useEffect(() => {
   const container = imageContainerRef.current;
@@ -56,6 +284,15 @@ useEffect(() => {
 
   return () => container.removeEventListener("wheel", handleWheel);
 }, []);
+
+  const updateOriginFromPoint = (clientX: number, clientY: number) => {
+    const el = imageContainerRef.current as HTMLElement | null;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const xPct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+    const yPct = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
+    setOrigin(`${xPct}% ${yPct}%`);
+  };
 
 
   useEffect(() => {
@@ -79,8 +316,19 @@ useEffect(() => {
 
 
   useEffect(() => {
-  setSelectedImage(null);
-}, [selectedFormat, selectedColor]);
+    if (!product) return;
+    if (selectedImage) return;
+    if (selectedFormat === 'Frame') {
+      const srcByColor = product.imagesByColor?.[selectedColor];
+      if (srcByColor) {
+        setSelectedImage(srcByColor);
+      } else {
+        if (selectedColor === 'Black') setSelectedImage(Black);
+        else if (selectedColor === 'White') setSelectedImage(White);
+        else if (selectedColor === 'Brown') setSelectedImage(Brown);
+      }
+    }
+  }, [selectedFormat, selectedColor, product, selectedImage]);
 
 
   const fetchProduct = async () => {
@@ -240,7 +488,7 @@ setSelectedFormat(autoFormat);
             size: selectedSize,
             color: selectedFormat === 'Frame' ? selectedColor : undefined,
             format: selectedFormat,
-            frameColor: product.frameColor,
+            frameColor: selectedFormat === 'Frame' ? selectedColor : undefined,
             price: overridePrice,
             subsection: product.subsection,
           }),
@@ -290,7 +538,7 @@ setSelectedFormat(autoFormat);
             size: selectedSize,
             color: selectedFormat === 'Frame' ? selectedColor : undefined,
             format: selectedFormat,
-            frameColor: product.frameColor,
+            frameColor: selectedFormat === 'Frame' ? selectedColor : undefined,
             price: overridePrice,
             subsection: product.subsection,
           }),
@@ -430,15 +678,20 @@ const mainImage = useMemo(() => {
 <div
   ref={imageContainerRef}
   className="rounded-lg overflow-hidden bg-black/5"
-  style={{ height: "70vh", cursor: zoom > 1 ? "grab" : "default" }}
+  style={{ height: "70vh", cursor: zoom > 1 ? "zoom-in" : "default" }}
+  onMouseMove={(e) => updateOriginFromPoint(e.clientX, e.clientY)}
+  onTouchMove={(e) => {
+    if (e.touches && e.touches[0]) updateOriginFromPoint(e.touches[0].clientX, e.touches[0].clientY);
+  }}
 >
   <div
     style={{
       transform: `scale(${zoom})`,
-      transformOrigin: "center center",
+      transformOrigin: origin,
       width: "100%",
       height: "100%",
-      transition: "transform 0.25s ease-out",
+      transition: "transform 0.2s ease-out",
+      willChange: "transform",
     }}
   >
 
@@ -461,83 +714,88 @@ const mainImage = useMemo(() => {
 
 
    {/* --- THUMBNAIL STRIP – COLOR IMAGES + EXTRA IMAGES + MAIN IMAGE --- */}
-<div className="flex gap-3 overflow-x-auto pb-4 pt-4 no-scrollbar">
-
-    {/* 3️⃣ Main Product Image */}
-  <div
-    onClick={() => setSelectedImage(product.image)}
-    className={`w-20 h-20 rounded-lg border cursor-pointer overflow-hidden 
-    ${selectedImage === product.image ? "border-teal-500 shadow-md" : "border-gray-300"}`}
+<div className="relative">
+  <button
+    onClick={() => handleArrow("left")}
+    className="absolute left-0 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full border"
+    style={{ borderColor: "#334155", backgroundColor: "rgba(2,6,23,0.6)", color: "#e5e7eb" }}
   >
-    <img src={product.image} className="w-full h-full object-cover" />
-  </div>
+    <ChevronLeft className="w-5 h-5" />
+  </button>
 
-  {/* 1️⃣ Frame Color Images */}
-  {selectedFormat === "Frame" &&
-    product.imagesByColor &&
-    Object.entries(product.imagesByColor).map(([color, url]) => (
-      url && (
-        <div
-          key={color}
-          onClick={() => {
-            setSelectedImage(url);
-            setSelectedColor(color);
-          }}
-          className={`w-20 h-20 rounded-lg border cursor-pointer overflow-hidden 
-          ${selectedImage === url ? "border-teal-500 shadow-md" : "border-gray-300"}`}
-        >
-          <img src={url} className="w-full h-full object-cover" alt={color} />
-        </div>
-      )
-    ))}
-
-  {/* 2️⃣ Extra Images */}
-  {product.extraImages?.length > 0 &&
-    product.extraImages.map((img, index) => (
+  <div
+    ref={thumbStripRef}
+    className="thumbs-strip flex gap-3 overflow-x-auto pb-4 pt-4 no-scrollbar snap-x snap-mandatory"
+    onWheel={handleThumbWheel}
+    onKeyDown={handleThumbKeyDown}
+    onTouchStart={handleThumbTouchStart}
+    onTouchMove={handleThumbTouchMove}
+    onTouchEnd={handleThumbTouchEnd}
+  >
+    {thumbItems.map((item, index) => (
       <div
         key={index}
-        onClick={() => setSelectedImage(img)}
-        className={`w-20 h-20 rounded-lg border cursor-pointer overflow-hidden 
-        ${selectedImage === img ? "border-teal-500 shadow-md" : "border-gray-300"}`}
+        className={`thumb-item w-20 h-20 rounded-lg border cursor-pointer overflow-hidden snap-center shrink-0 transition 
+          ${item.selected ? "border-teal-500 shadow-md" : "border-gray-300"}`}
+        onClick={item.onClick}
       >
-        <img src={img} className="w-full h-full object-cover" />
+        <ImageWithFallback
+          src={optimizeImage(item.src, 160)}
+          alt={item.alt}
+          className="w-full h-full object-cover"
+        />
+        {item.label && (
+          <span className="absolute bottom-1 left-1 text-[10px] px-2 py-0.5 rounded bg-black/60 text-white">
+            {item.label}
+          </span>
+        )}
       </div>
     ))}
+  </div>
 
-
-
+  <button
+    onClick={() => handleArrow("right")}
+    className="absolute right-0 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full border"
+    style={{ borderColor: "#334155", backgroundColor: "rgba(2,6,23,0.6)", color: "#e5e7eb" }}
+  >
+    <ChevronRight className="w-5 h-5" />
+  </button>
 </div>
+
 
   {/* Zoom Buttons */}
   <div className="flex items-center gap-2 mt-3">
     <button
       onClick={() => setZoom((z) => Math.min(2.5, z + 0.2))}
-      className="px-6 py-1 mt-6 rounded-lg border border-gray-300 text-gray-800"
+      className="px-6 py-1 mt-6 rounded-lg border"
+      style={{ borderColor: '#334155', color: '#e5e7eb', background: 'transparent' }}
     >
       Zoom In
     </button>
 
     <button
       onClick={() => setZoom((z) => Math.max(0.9, z - 0.2))}
-      className="px-6 py-1 mt-6 rounded-lg border border-gray-300 text-gray-800"
+      className="px-6 py-1 mt-6 rounded-lg border"
+      style={{ borderColor: '#334155', color: '#e5e7eb', background: 'transparent' }}
     >
       Zoom Out
     </button>
 
     <button
       onClick={() => setZoom(1)}
-      className="px-6 py-1 mt-6 rounded-lg border border-gray-300 text-gray-800"
+      className="px-6 py-1 mt-6 rounded-lg border"
+      style={{ borderColor: '#334155', color: '#e5e7eb', background: 'transparent' }}
     >
       Reset
     </button>
   </div>
-            <div className="mt-4 rounded-2xl bg-white border border-gray-200 p-4">
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Specifications</h3>
-              <div className="grid grid-cols-2 gap-2 text-sm text-gray-700">
-                {product.material && <div><span className="text-gray-500">Material:</span> <span>{product.material}</span></div>}
-                {product.layout && <div><span className="text-gray-500">Layout:</span> <span>{product.layout}</span></div>}
-                {product.colors?.length > 0 && <div className="col-span-2"><span className="text-gray-500">Available Colors:</span> <span>{product.colors.join(', ')}</span></div>}
-                {product.sizes?.length > 0 && <div className="col-span-2"><span className="text-gray-500">Sizes:</span> <span>{product.sizes.join(', ')}</span></div>}
+            <div className="mt-4 rounded-2xl p-4 soft-card">
+              <h3 className="text-lg font-semibold mb-2" style={{ color: '#e5e7eb' }}>Specifications</h3>
+              <div className="grid grid-cols-2 gap-2 text-sm" style={{ color: '#cbd5e1' }}>
+                {product.material && <div><span style={{ color: '#94a3b8' }}>Material:</span> <span>{product.material}</span></div>}
+                {product.layout && <div><span style={{ color: '#94a3b8' }}>Layout:</span> <span>{product.layout}</span></div>}
+                {product.colors?.length > 0 && <div className="col-span-2"><span style={{ color: '#94a3b8' }}>Available Colors:</span> <span>{product.colors.join(', ')}</span></div>}
+                {product.sizes?.length > 0 && <div className="col-span-2"><span style={{ color: '#94a3b8' }}>Sizes:</span> <span>{product.sizes.join(', ')}</span></div>}
               </div>
             </div>
           </div>
@@ -563,10 +821,15 @@ const mainImage = useMemo(() => {
               <span>{product.name}</span>
             </h1>
 
-            <div className="flex items-center justify-between mb-6 mt-6">
-            <h3 className="custom-heading">
-              <span className="w-5 h-5" color="#94a3b8">₹{(computePriceFor(selectedSize, selectedFormat, product.subsection) ?? product.price).toFixed(2)}</span>  
+            <div className="mb-4 mt-6">
+              <h3 className="custom-heading mb-1">
+                <span className="w-5 h-5" color="#94a3b8">₹{(computePriceFor(selectedSize, selectedFormat, product.subsection) ?? product.price).toFixed(2)}</span>
               </h3>
+              <p className="text-sm" style={{ color: '#94a3b8' }}>
+                Tax included. <Link to="/terms" className="underline" style={{ color: '#e5e7eb' }}>Shipping</Link> calculated at checkout.
+              </p>
+            </div>
+            <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-2">
                 <button className="p-2 rounded-lg border" style={{ borderColor: '#334155' }} onClick={()=>{ navigator.clipboard.writeText(window.location.href); toast.success('Link copied'); }} title="Copy Link">
                   <Copy className="w-5 h-5" color="#94a3b8" />
@@ -580,7 +843,7 @@ const mainImage = useMemo(() => {
             {(product.rating || product.reviewsCount) && (
               <div className="flex items-center gap-2 mb-6">
                 {Array.from({ length: 5 }).map((_, i) => (
-                  <Star key={i} className={`w-5 h-5 ${i < Math.round(Number(product.rating || 0)) ? 'text-yellow-400' : 'text-gray-300'}`} />
+                  <Star key={i} className="w-5 h-5" color={i < Math.round(Number(product.rating || 0)) ? '#22c55e' : '#475569'} />
                 ))}
                 <span className="text-sm" style={{ color: '#cbd5e1' }}>{Number(product.rating || 0).toFixed(1)} {product.reviewsCount ? `(${product.reviewsCount} reviews)` : ''}</span>
               </div>
@@ -592,9 +855,9 @@ const mainImage = useMemo(() => {
 
                          {/* Format (Rolled / Canvas / Frame) */}
             <div className="mb-6">
-              <h3 className="font-semibold mb-2" style={{ color: '#e5e7eb' }}>Format</h3>
+              <h3 className="font-semibold mb-2" style={{ color: '#e5e7eb' }}>Material</h3>
               <div className="flex gap-3 rounded-lg">
-                {(['Frame','Canvas'] as const).map((fmt) => {
+                {(['Canvas','Frame'] as const).map((fmt) => {
                   const available = computePriceFor(selectedSize, fmt, product.subsection) !== undefined;
                   return (
                     <button
@@ -618,9 +881,9 @@ const mainImage = useMemo(() => {
             </div>
 
             {/* Colors (only for Frame) */}
-            {product.colors?.length > 0 && selectedFormat === 'Frame' && (
+            {/* {product.colors?.length > 0 && selectedFormat === 'Frame' && (
               <div className="mb-6">
-                <h3 className="font-semibold mb-2" style={{ color: '#e5e7eb' }}>Color: {selectedColor}</h3>
+                <h3 className="font-semibold mb-2" style={{ color: '#e5e7eb' }}>Frame</h3>
                 <div className="flex gap-3">
                   {product.colors.map((color: string) => (
                     <button
@@ -640,33 +903,73 @@ const mainImage = useMemo(() => {
                   ))}
                 </div>
               </div>
-            )}
+            )} */}
 
 
             
 
-            {/* Sizes */}
-            {product.sizes?.length > 0 && (
-              <div className="mb-6">
-                <h3 className="font-semibold mb-2" style={{ color: '#e5e7eb' }}>Size: {selectedSize}</h3>
-                <div className="flex flex-wrap gap-3">
-                  {product.sizes.map((size: string) => (
-                    <button
-                      key={size}
-                      onClick={() => setSelectedSize(size)}
-                      className={`px-6 py-2 rounded-lg border-2 transition ${
-                        selectedSize === size
-                          ? 'border-teal-500 bg-teal text-white'
-                          : ''
-                      }`}
-                      style={{ borderColor: selectedSize === size ? undefined : '#334155', color: selectedSize === size ? undefined : '#e5e7eb' }}
-                    >
-                      {size}
-                    </button>
-                  ))}
-                </div>
+          {/* Sizes */}
+          {product.sizes?.length > 0 && (
+            <div className="mb-6">
+              <h3 className="font-semibold mb-2" style={{ color: '#e5e7eb' }}>Size (in inches)</h3>
+              <div className="flex flex-wrap gap-3">
+                {product.sizes.map((size: string) => (
+                  <button
+                    key={size}
+                    onClick={() => setSelectedSize(size)}
+                    className={`px-6 py-2 rounded-lg border-2 transition ${
+                      selectedSize === size
+                        ? 'border-teal-500 bg-teal text-white'
+                        : ''
+                    }`}
+                    style={{ borderColor: selectedSize === size ? undefined : '#334155', color: selectedSize === size ? undefined : '#e5e7eb' }}
+                  >
+                    {size}
+                  </button>
+                ))}
               </div>
-            )}
+            </div>
+          )}
+
+          {/* Frame Options */}
+          <div className="mb-6">
+            <h3 className="font-semibold mb-2" style={{ color: '#e5e7eb' }}>Frame</h3>
+            <div className="flex flex-wrap gap-3">
+              {[
+                { label: 'Without Frame (Rolled)', fmt: 'Rolled' as const, color: '' },
+                { label: 'Stretched Canvas', fmt: 'Canvas' as const, color: '' },
+                { label: 'Black Frame', fmt: 'Frame' as const, color: 'Black' },
+                { label: 'White Frame', fmt: 'Frame' as const, color: 'White' },
+                { label: 'Dark Wood Frame', fmt: 'Frame' as const, color: 'Brown' },
+              ].map((opt) => {
+                const available = computePriceFor(selectedSize, opt.fmt, product.subsection) !== undefined;
+                const isActive =
+                  selectedFormat === opt.fmt &&
+                  (opt.fmt !== 'Frame' || selectedColor === opt.color || !opt.color);
+                return (
+                  <button
+                    key={opt.label}
+                    onClick={() => {
+                      if (!available) return;
+                      setSelectedFormat(opt.fmt);
+                      if (opt.fmt === 'Frame') {
+                        setSelectedColor(opt.color);
+                      } else {
+                        setSelectedColor('');
+                      }
+                    }}
+                    className={`px-6 py-2 rounded-lg border-2 transition ${
+                      isActive ? 'border-teal-500 bg-teal text-white' : ''
+                    } ${available ? '' : 'opacity-50 cursor-not-allowed'}`}
+                    style={{ borderColor: isActive ? undefined : '#334155', color: isActive ? undefined : '#e5e7eb' }}
+                    disabled={!available}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
             {/* Quantity */}
             <div className="mb-8">
@@ -696,32 +999,22 @@ const mainImage = useMemo(() => {
   {/* Add to Cart */}
   <button
     onClick={handleAddToCart}
-    className="
-      flex-1 px-10 py-3 rounded-xl 
-      text-black font-semibold 
-      bg-teal hover:bg-black
-      shadow-lg hover:shadow-xl 
-      transition-all duration-200
-    "
+    className="flex-1 px-10 py-3 rounded-xl transition-all duration-200 tracking-widest"
+    style={{ border: '1px solid #e5e7eb', backgroundColor: 'transparent', color: '#e5e7eb', fontWeight: 700 }}
   >
     <div className="flex gap-2 items-center justify-center">
-      <ShoppingCart className="w-5 h-5" />
-      Add to Cart
+      <ShoppingCart className="w-5 h-5" color="#e5e7eb" />
+      ADD TO CART
     </div>
   </button>
 
   {/* Buy Now */}
   <button
     onClick={handleBuyNow}
-    className="
-      flex-1 px-10 py-3 rounded-xl 
-      text-white font-semibold 
-      bg-gray-900 hover:bg-gray-800
-      shadow-lg hover:shadow-xl 
-      transition-all duration-200
-    "
+    className="flex-1 px-10 py-3 rounded-xl text-black font-semibold transition-all duration-200 tracking-widest"
+    style={{ backgroundColor: '#14b8a6', color: '#0b1220', fontWeight: 700 }}
   >
-    Buy Now
+    BUY NOW
   </button>
 
   {/* Wishlist */}

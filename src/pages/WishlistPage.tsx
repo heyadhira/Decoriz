@@ -46,14 +46,14 @@ export default function WishlistPage() {
         ) : products.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {products.map(p => (
-              <Link key={p.id} to={`/product/${p.id}`} className="group bg-white rounded-lg shadow-sm hover:shadow-lg transition overflow-hidden">
-                <div className="aspect-square bg-gray-100 overflow-hidden">
+              <Link key={p.id} to={`/product/${p.id}`} className="group soft-card rounded-lg hover:shadow-lg transition overflow-hidden">
+                <div className="aspect-square overflow-hidden" style={{ backgroundColor: '#0b1220', borderBottom: '1px solid #334155' }}>
                   <ImageWithFallback src={p.image} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" decoding="async" draggable={false} />
                 </div>
                 <div className="p-4">
-                  <p className="text-sm text-gray-500 mb-1">{p.category || 'Frame'}</p>
-                  <h3 className="text-gray-900 mb-1">{p.name}</h3>
-                  <p className="text-gray-900 font-semibold">₹ {Number(p.price).toFixed(2)}</p>
+                  <p className="text-sm mb-1" style={{ color: '#94a3b8' }}>{p.category || 'Frame'}</p>
+                  <h3 className="mb-1" style={{ color: '#e5e7eb' }}>{p.name}</h3>
+                  <p className="font-semibold" style={{ color: '#e5e7eb' }}>₹ {Number(p.price).toFixed(2)}</p>
                 </div>
               </Link>
             ))}

@@ -13,6 +13,8 @@ export function ImageWithFallback(
   const { src, alt, className = "", style, loading, decoding, ...rest } = props;
 
   useEffect(() => {
+    setLoaded(false);
+    setError(false);
     const el = imgRef.current;
     if (!el) return;
 
@@ -67,6 +69,7 @@ export function ImageWithFallback(
       }}
       loading={loading ?? "lazy"}
       decoding={decoding ?? "async"}
+      onLoad={() => setLoaded(true)}
       onError={() => setError(true)}
       {...rest}
     />

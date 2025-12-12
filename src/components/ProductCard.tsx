@@ -74,8 +74,9 @@ function ProductCardComponent({ product, overridePrice, eyeNavigates }: ProductC
     border
     overflow-hidden 
     w-full
-    h-auto
+    h-full
     block
+    flex flex-col
   "
 >
 
@@ -86,12 +87,13 @@ function ProductCardComponent({ product, overridePrice, eyeNavigates }: ProductC
           alt={product.name}
           loading="lazy"
           decoding="async"
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           className="w-full h-full object-cover"
         />
       </div>
 
       {/* Content */}
-      <div className="p-4">
+      <div className="p-4 flex flex-col justify-between" style={{ minHeight: '110px' }}>
         <p className="text-sm text-gray-500 mb-1">{product.category}</p>
 
         <h3 className="text-gray-900 mb-2">{truncatedName}</h3>

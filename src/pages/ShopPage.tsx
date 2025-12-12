@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
@@ -128,6 +128,22 @@ export default function ShopPage() {
   const [showFilters, setShowFilters] = useState(false);
   const shuffledProducts = useMemo(() => shuffleArray(products), [products]);
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const body = document.body;
+    if (showFilters) {
+      body.style.overflow = 'hidden';
+      body.style.touchAction = 'none';
+    } else {
+      body.style.overflow = '';
+      body.style.touchAction = '';
+    }
+    return () => {
+      body.style.overflow = '';
+      body.style.touchAction = '';
+    };
+  }, [showFilters]);
+
   const [expandedSections, setExpandedSections] = useState({
     room: true,
     layout: true,
@@ -138,7 +154,8 @@ export default function ShopPage() {
   });
 
   const [currentPage, setCurrentPage] = useState(1);
-  const PAGE_SIZE = (typeof window !== 'undefined' && window.innerWidth < 640) ? 8 : 9;
+  const PAGE_SIZE = (typeof window !== 'undefined' && window.innerWidth < 640) ? 8 : 12;
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   const [filters, setFilters] = useState({
     rooms: [] as string[],
@@ -379,9 +396,29 @@ const totalPages = useMemo(() => {
 }, [finalFilteredProducts]);
 
 const paginatedProducts = useMemo(() => {
-  const start = (currentPage - 1) * PAGE_SIZE;
-  return finalFilteredProducts.slice(start, start + PAGE_SIZE);
+  return finalFilteredProducts.slice(0, currentPage * PAGE_SIZE);
 }, [finalFilteredProducts, currentPage]);
+
+useEffect(() => {
+  const el = sentinelRef.current;
+  if (!el) return;
+  const observer = new IntersectionObserver((entries) => {
+    const entry = entries[0];
+    if (entry.isIntersecting) {
+      setCurrentPage((p) => {
+        const next = p + 1;
+        const maxPages = Math.max(1, Math.ceil(finalFilteredProducts.length / PAGE_SIZE));
+        return next <= maxPages ? next : p;
+      });
+    }
+  }, { root: null, rootMargin: '200px', threshold: 0.01 });
+  observer.observe(el);
+  return () => observer.disconnect();
+}, [finalFilteredProducts.length, PAGE_SIZE]);
+
+useEffect(() => {
+  setCurrentPage(1);
+}, [filters, formatSubsection, subsectionChip]);
 
 
   return (
@@ -404,22 +441,22 @@ const paginatedProducts = useMemo(() => {
         </div>
       </section>
 
-        <div className="flex gap-8">
+        <div className="flex gap-8 items-start">
           {/* Filters Sidebar */}
           <div
             className={`${
               showFilters ? 'block' : 'hidden'
-            } lg:block fixed lg:static inset-0 lg:inset-auto z-50 lg:z-auto`}
+            } lg:block lg:static lg:w-64 lg:flex-shrink-0 lg:order-2 lg:z-auto`}
           >
             {/* Mobile Overlay */}
             <div 
-              className="lg:hidden fixed inset-0 bg-black/50 backdrop-blur-sm"
+              className="lg:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
               onClick={() => setShowFilters(false)}
             ></div>
 
             {/* Filter Panel */}
-              <div className="lg:w-64 rounded-3xl shadow-2xl lg:shadow-sm fixed lg:static left-0 right-0 lg:inset-auto overflow-y-auto flex flex-col touch-pan-y mobile-filter-panel"
-              style={{ overscrollBehavior: 'contain', backgroundColor: '#0f172a', border: '1px solid #334155' }}
+              <div className="lg:w-64 rounded-3xl shadow-2xl lg:shadow-sm fixed lg:static left-0 right-0 top-0 bottom-0 lg:inset-auto overflow-y-auto lg:max-h-[calc(100vh-8rem)] flex flex-col touch-pan-y mobile-filter-panel z-40"
+              style={{ overscrollBehavior: 'contain', backgroundColor: '#0f172a', border: '1px solid #334155', paddingBottom: 'env(safe-area-inset-bottom)' }}
             >
               {/* Header */}
               <div className="flex items-center justify-between p-6 border-b" style={{ borderColor: '#334155' }}>
@@ -710,7 +747,7 @@ const paginatedProducts = useMemo(() => {
               </div>
 
               {/* Mobile Action Buttons */}
-              <div className="lg:hidden p-4 border-t flex gap-3" style={{ backgroundColor: '#0f172a', borderColor: '#334155' }}>
+              <div className="lg:hidden p-4 border-t flex gap-3 sticky bottom-0" style={{ backgroundColor: '#0f172a', borderColor: '#334155' }}>
                 <button
                   onClick={clearFilters}
                   className="flex-1 py-3 rounded-lg font-semibold transition"
@@ -731,7 +768,7 @@ const paginatedProducts = useMemo(() => {
           </div>
 
           {/* Products Grid */}
-          <div className="flex-1 w-full">
+          <div className="flex-1 w-full lg:order-1 min-w-0">
             {/* Sort */}
 <div className="flex items-center justify-between mb-6 
                 max-sm:flex-col max-sm:items-start max-sm:gap-3">
@@ -748,7 +785,15 @@ const paginatedProducts = useMemo(() => {
   onChange={(val) => setFilters(prev => ({ ...prev, sortBy: val }))}
  />
 
-
+ {/* Mobile Filter Trigger (top) */}
+ <button
+   onClick={() => setShowFilters(true)}
+   className="md:hidden p-2 rounded-lg border ml-3 flex items-center gap-2"
+   style={{ borderColor: '#334155', backgroundColor: '#0f172a', color: '#e5e7eb' }}
+ >
+   <Filter className="w-4 h-4" />
+   <span className="text-sm">Filters</span>
+ </button>
 </div>
             {/* Subsection Chips */}
             <div className="flex flex-wrap gap-2 mb-4">
@@ -789,7 +834,7 @@ const paginatedProducts = useMemo(() => {
             </div>
 
             {loading ? (
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <SkeletonProductCard key={i} />
                 ))}
@@ -797,8 +842,8 @@ const paginatedProducts = useMemo(() => {
             ) : filteredProducts.length > 0 ? (
               <>
               
-<div className="w-full overflow-hidden">
-  <div className="grid grid-cols-2 md:grid-cols-3 gap-3 w-full">
+<div className="w-full overflow-hidden pb-6">
+  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 w-full items-stretch">
     {paginatedProducts.map(product => {
       const chosenSize = filters.sizes[0] || "";
       const effectiveSub =
@@ -814,7 +859,7 @@ const paginatedProducts = useMemo(() => {
           : undefined;
 
       return (
-        <div key={product.id} className="w-full">
+        <div key={product.id} className="w-full h-full">
           <ProductCard
             product={product}
             overridePrice={overridePrice}
@@ -826,49 +871,8 @@ const paginatedProducts = useMemo(() => {
   </div>
 </div>
 
-
-
-
-
-{/* Pagination */}
-{totalPages > 1 && (
-  <div className="mt-8 px-2">
-    <div className="flex items-center justify-center gap-2 sm:gap-2 flex-wrap">
-      <button
-        className="rounded-lg border text-sm sm:text-base px-2 py-1 sm:px-3 sm:py-2"
-        style={{ borderColor: '#334155', color: '#e5e7eb', backgroundColor: 'transparent' }}
-        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-        disabled={currentPage === 1}
-      >
-        Prev
-      </button>
-
-    {Array.from({ length: totalPages }).map((_, i) => (
-      <button
-        key={i}
-        className="rounded-lg border text-sm sm:text-base px-2 py-1 sm:px-3 sm:py-2"
-        style={{
-          borderColor: currentPage === i + 1 ? '#14b8a6' : '#334155',
-          backgroundColor: currentPage === i + 1 ? '#14b8a6' : 'transparent',
-          color: currentPage === i + 1 ? '#0b1220' : '#e5e7eb'
-        }}
-        onClick={() => setCurrentPage(i + 1)}
-      >
-        {i + 1}
-      </button>
-    ))}
-
-      <button
-        className="rounded-lg border text-sm sm:text-base px-2 py-1 sm:px-3 sm:py-2"
-        style={{ borderColor: '#334155', color: '#e5e7eb', backgroundColor: 'transparent' }}
-        onClick={() => setCurrentPage(p => p + 1)}
-        disabled={currentPage >= totalPages}
-      >
-        Next
-      </button>
-    </div>
-  </div>
-)}
+{/* Infinite Scroll Sentinel */}
+<div ref={sentinelRef} style={{ height: '1px' }} />
 
               </>
             ) : (
@@ -885,6 +889,15 @@ const paginatedProducts = useMemo(() => {
           </div>
         </div>
       </div>
+
+      <button
+        onClick={() => setShowFilters(true)}
+        className="fixed bottom-6 right-4 md:hidden rounded-full border w-12 h-12 flex items-center justify-center shadow-lg z-50"
+        style={{ borderColor: '#334155', backgroundColor: '#0f172a', color: '#e5e7eb' }}
+      >
+        <span className="sr-only">Filters</span>
+        <Filter className="w-5 h-5" />
+      </button>
 
       <Footer />
     </div>

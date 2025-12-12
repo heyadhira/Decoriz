@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { ProductCard } from "../components/ProductCard";
-import { Star, Leaf, Palette, Brush, ShieldCheck } from "lucide-react";
+import { Star, Leaf, Palette, Brush, ShieldCheck, Play } from "lucide-react";
 import { projectId, publicAnonKey } from "../utils/supabase/info";
 
 
@@ -40,6 +40,7 @@ interface Product {
   price: number;
   image: string;
   category?: string;
+  createdAt?: string;
 }
 
 interface Testimonial {
@@ -48,6 +49,15 @@ interface Testimonial {
   text: string;
   rating: number;
   profileImage?: string;
+}
+
+interface VideoItem {
+  id: string;
+  title: string;
+  url: string;
+  caption?: string;
+  thumbnail?: string;
+  productId?: string | null;
 }
 
 
@@ -63,6 +73,8 @@ export default function HomePage() {
   const [faqsLoading, setFaqsLoading] = useState(true);
   const [testApi, setTestApi] = useState<CarouselApi | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [watchVideos, setWatchVideos] = useState<VideoItem[]>([]);
+  const [newProducts, setNewProducts] = useState<Product[]>([]);
 
   const computeTags = () => {
     const words = new Set<string>();
@@ -95,6 +107,13 @@ export default function HomePage() {
       );
       const productsData = await productsRes.json();
       setFeaturedProducts(productsData.products?.slice(0, 8) || []);
+      const allProducts: Product[] = productsData.products || [];
+      const sortedNew = [...allProducts].sort((a: any, b: any) => {
+        const ta = new Date(a.createdAt || 0).getTime();
+        const tb = new Date(b.createdAt || 0).getTime();
+        return tb - ta;
+      });
+      setNewProducts((sortedNew.length ? sortedNew : allProducts).slice(0, 10));
 
       const testimonialsRes = await fetch(
         `https://${projectId}.supabase.co/functions/v1/make-server-52d68140/testimonials`,
@@ -102,6 +121,12 @@ export default function HomePage() {
       );
       const testimonialsData = await testimonialsRes.json();
       setTestimonials(testimonialsData.testimonials?.slice(0, 4) || []);
+
+      const videosRes = await fetch(
+        `https://${projectId}.supabase.co/functions/v1/make-server-52d68140/videos`
+      );
+      const videosData = await videosRes.json();
+      setWatchVideos((videosData.videos || []).slice(0, 4));
     } catch (error) {
       console.error("Homepage fetch error:", error);
     } finally {
@@ -224,10 +249,16 @@ const heroImages = viewportW < 768 ? heroImagesMobile : heroImagesDesktop;
     <CarouselNext className="hidden lg:flex" />
   </Carousel>
   <div className="hero-content mt-8">
-    <div className="p-8 text-left">
-      <h1 className="hero-title"><span className="text-white">Discover</span> <span className="accent">300+</span> <span className="text-white"><br />Modern</span></h1><br />
-      <h2 className="custom-heading"><span className="text-white">Wall Frames</span></h2>
-      <div className="hero-buttons">
+    <div className="hero-container p-4 sm:p-8 text-center sm:text-left">
+      <h1 className="hero-title">
+        <span className="text-white">Discover</span>{" "}
+        <span className="accent">300+</span>{" "}
+        <span className="text-white">Modern</span>
+      </h1>
+      <h2 className="custom-heading">
+        <span className="text-white">Wall Frames</span>
+      </h2>
+      <div className="hero-buttons justify-center sm:justify-start">
         <Link
           to="/shop"
           className="premium-btn hero-glow-btn"
@@ -247,7 +278,7 @@ const heroImages = viewportW < 768 ? heroImagesMobile : heroImagesDesktop;
           Contact us
         </Link>
       </div>
-      <div className="hero-caption pl-4">300+ Collection of premium frame</div>
+      <div className="hero-caption sm:pl-4">300+ Collection of premium frame</div>
     </div>
   </div>
 </section>
@@ -361,7 +392,50 @@ const heroImages = viewportW < 768 ? heroImagesMobile : heroImagesDesktop;
 </section>
 
 
- {/* CUSTOM CANVAS PROMO */}
+
+{/* WATCH & BUY */}
+<section className="max-w-7xl mx-auto px-4 py-16 lg:py-20 relative overflow-hidden">
+  <div className="text-center mb-8">
+    <h2 className="custom-heading">
+      <span className="text-[#3b2f27]">Watch</span>
+      <span style={{ color: '#14b8a6' }}> & Buy</span>
+    </h2>
+    <p className="text-gray-600">See frames in action and shop the look</p>
+  </div>
+
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    {watchVideos.map((v) => {
+      const isYouTube = /youtube\.com|youtu\.be/.test(v.url || '');
+      const ytIdMatch = v.url?.match(/v=([^&]+)/) || v.url?.match(/youtu\.be\/([^?]+)/) || v.url?.match(/embed\/([^?]+)/);
+      const ytId = ytIdMatch ? ytIdMatch[1] : '';
+      const thumb = v.thumbnail || (isYouTube && ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : owl);
+      return (
+        <Link key={v.id} to="/shop-by-videos" className="relative rounded-xl overflow-hidden group soft-card bg-white border">
+          <img src={thumb} alt={v.title} className="w-full aspect-video object-cover" />
+          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition"></div>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-full bg-teal-500 text-white flex items-center justify-center shadow-lg">
+              <Play className="w-6 h-6" />
+            </div>
+          </div>
+          <div className="p-4 flex items-center justify-between">
+            <p className="font-semibold truncate" style={{ color: '#0f172a' }}>{v.title || 'Watch & Buy'}</p>
+            <span className="pill active">Explore</span>
+          </div>
+        </Link>
+      );
+    })}
+  </div>
+
+  <div className="text-center mt-8">
+    <Link to="/shop-by-videos" className="premium-btn-white rounded-xl inline-block px-6 py-3">
+      View All Videos
+    </Link>
+  </div>
+</section>
+
+
+{/* CUSTOM CANVAS PROMO */}
 <section
   className="py-16 lg:py-20 relative bg-cover bg-center bg-no-repeat"
   style={{ backgroundImage: `url(${colorImage})` }}
@@ -429,8 +503,8 @@ const heroImages = viewportW < 768 ? heroImagesMobile : heroImagesDesktop;
       {/* FEATURED PRODUCTS */}
       {/* <section className="max-w-7xl mx-auto px-4 py-16 lg:py-20 relative">
         <div className="absolute right-4 top-8 hidden lg:flex gap-2">
-          <div className="w-10 h-10 border-2 rounded" style={{ borderColor: '#cbd5e1' }}></div>
-          <div className="w-10 h-10 border-2 rounded" style={{ borderColor: '#cbd5e1' }}></div>
+          <div className="w-10 h-10 border-2 rounded" style={{ borderColor: '#334155' }}></div>
+          <div className="w-10 h-10 border-2 rounded" style={{ borderColor: '#334155' }}></div>
         </div>
 
         <div className="text-center mb-12">
@@ -547,6 +621,86 @@ const heroImages = viewportW < 768 ? heroImagesMobile : heroImagesDesktop;
     </div>
   </div>
 </section>
+
+{/* JUST IN — Fresh Off Our Desks */}
+<section className="max-w-7xl mx-auto px-4 py-16 lg:py-20 relative overflow-hidden">
+
+  {/* Heading */}
+  <div className="text-center mb-10">
+    <h2 className="custom-heading">
+      <span className="text-[#3b2f27]">Just in,</span>
+      <span className="text-[#14b8a6]"> fresh off our desks.</span>
+    </h2>
+
+    <div className="flex items-center justify-center gap-3 mt-2">
+      <span className="w-2 h-2 rounded-full bg-[#3b2f27]"></span>
+      <span className="w-40 border-t border-[#3b2f27]"></span>
+      <span className="w-2 h-2 rounded-full bg-[#3b2f27]"></span>
+    </div>
+
+    <p className="mt-3 text-[#64748b]">New arrivals curated by our design team</p>
+  </div>
+
+  {/* Simple Loop Slider */}
+  {newProducts.length > 0 ? (
+    <Carousel
+      opts={{ loop: true, align: "start", slidesToScroll: 1 }}
+      className="w-full"
+    >
+      <CarouselContent className="gap-4 sm:gap-6">
+        {newProducts.map((p) => (
+          <CarouselItem
+            key={p.id}
+            className="basis-3/4 sm:basis-1/2 lg:basis-1/4 px-1"
+          >
+            <Link
+              to={`/product/${p.id}`}
+              className="block rounded-xl overflow-hidden bg-white border border-gray-200 
+                         hover:border-gray-300 hover:shadow-sm transition"
+            >
+              {/* Image */}
+              <div className="relative">
+                <img
+                  src={p.image}
+                  alt={p.name}
+                  className="w-full object-cover transition-all"
+                  style={{ aspectRatio: "4 / 5" }}
+                />
+
+                {/* Small NEW Badge */}
+                <span className="absolute top-3 left-3 bg-[#14b8a6] text-[#0b1220] text-xs font-bold px-2 py-0.5 rounded-full">
+                  New
+                </span>
+              </div>
+
+              {/* Product Name & Price */}
+              <div className="p-4">
+                <p className="font-semibold text-[#0f172a] text-sm line-clamp-2">
+                  {p.name}
+                </p>
+                <span className="text-[#14b8a6] font-bold text-sm">
+                  ₹{p.price}
+                </span>
+              </div>
+            </Link>
+          </CarouselItem>
+        ))}
+      </CarouselContent>
+
+      {/* Simple Prev/Next arrows */}
+      <CarouselPrevious className="hidden sm:flex" />
+      <CarouselNext className="hidden sm:flex" />
+    </Carousel>
+  ) : (
+    <p className="text-center text-gray-500">No new arrivals yet.</p>
+  )}
+
+  {/* Fade edges */}
+  <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-white/90 to-transparent"></div>
+  <div className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-white/90 to-transparent"></div>
+</section>
+
+
 
 
       {/* HOME DECOR PREMIUM PROMO */}
@@ -675,11 +829,11 @@ const heroImages = viewportW < 768 ? heroImagesMobile : heroImagesDesktop;
 
             <div className="mb-12 mt-6">
               <Carousel opts={{ loop: true, align: "center", slidesToScroll: 1 }} setApi={setTestApi} className="w-full overflow-hidden testimonial-carousel">
-                <CarouselContent className="ml-0 sm:ml-2 gap-25 sm:gap-5">
+                <CarouselContent className="ml-0 sm:ml-2 gap-4 sm:gap-6">
                   {testimonials.map((t) => (
                    <CarouselItem
   key={t.id}
-  className="testimonial-item flex-none w-full sm:w-1/2 lg:w-1/3"
+  className="testimonial-item flex-none w-full sm:w-1/2 lg:w-1/3 px-2"
   data-slot="carousel-item"
 >
  <div
@@ -740,6 +894,9 @@ const heroImages = viewportW < 768 ? heroImagesMobile : heroImagesDesktop;
           </div> 
         </section> 
       )}
+
+
+      
 
 
       {/* FAQ Section */}
