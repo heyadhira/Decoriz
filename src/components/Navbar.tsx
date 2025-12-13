@@ -15,6 +15,7 @@ export function Navbar() {
   const [showDecorDropdown, setShowDecorDropdown] = useState(false);
   const [showMobileDecorDropdown, setShowMobileDecorDropdown] = useState(false);
   const [showMobileProfileDropdown, setShowMobileProfileDropdown] = useState(false);
+  const [showFramesDropdown, setShowFramesDropdown] = useState(false);
   const { user, logout, accessToken } = useContext(AuthContext);
   const navigate = useNavigate();
   const [atTop, setAtTop] = useState(true);
@@ -128,26 +129,68 @@ export function Navbar() {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-4">
-              {[
-                { to: '/', label: 'Home' },
-                { to: '/shop', label: 'Frames' },
-                { to: '/about', label: 'About us' },
-                { to: '/gallery', label: 'Gallery' },
-                { to: '/contact', label: 'Contact' },
-              ].map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className="rounded-full px-4 py-2 text-sm"
-                  style={{
-                    backgroundColor: isActive(item.to) ? (isDarkTheme ? '#111827' : 'white') : (isDarkTheme ? '#1f2937' : '#e9e5dc'),
-                    boxShadow: isActive(item.to) ? '0 0 0 2px #14b8a6' : 'none',
-                    fontWeight: 600,
-                  }}
-                >
-                  {item.label}
-                </Link>
-              ))}
+            {[
+              { to: '/', label: 'Home' },
+              { to: '/about', label: 'About us' },
+              { to: '/gallery', label: 'Gallery' },
+              { to: '/contact', label: 'Contact' },
+            ].map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="rounded-full px-4 py-2 text-sm"
+                style={{
+                  backgroundColor: isActive(item.to) ? (isDarkTheme ? '#111827' : 'white') : (isDarkTheme ? '#1f2937' : '#e9e5dc'),
+                  boxShadow: isActive(item.to) ? '0 0 0 2px #14b8a6' : 'none',
+                  fontWeight: 600,
+                }}
+              >
+                {item.label}
+              </Link>
+            ))}
+            <div
+              className="relative"
+              onMouseEnter={() => setShowFramesDropdown(true)}
+              onMouseLeave={() => setShowFramesDropdown(false)}
+            >
+              <button
+                className="rounded-full px-4 py-2 text-sm transition hover:text-teal-600"
+                style={{
+                  backgroundColor: isActive('/shop') ? (isDarkTheme ? '#111827' : 'white') : (isDarkTheme ? '#1f2937' : '#e9e5dc'),
+                  boxShadow: isActive('/shop') ? '0 0 0 2px #14b8a6' : 'none',
+                  fontWeight: 600,
+                }}
+              >
+                <span className='text-white'>Frames
+                <svg className={`ml-1 inline-block w-4 h-4 transition-transform ${showFramesDropdown ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                </svg>
+                </span>
+              </button>
+              {showFramesDropdown && (
+                <div className="absolute left-0 mt-2 bg-white rounded-xl shadow-xl border border-gray-200 animate-fadeIn z-50">
+                  <div className="p-4">
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to="/shop"
+                        className="px-4 py-2 bg-gradient-to-r from-teal-500 to-blue-500 text-white rounded-lg hover:from-teal-600 hover:to-blue-600 transition-all shadow-md hover:shadow-lg font-semibold whitespace-nowrap text-sm"
+                      >
+                        All Frames
+                      </Link>
+                      <div className="w-px h-8 bg-gray-200"></div>
+                      <Link to="/shop?category=Home Decor" className="px-3 py-2 text-gray-700 hover:bg-teal-50 hover:text-teal-600 rounded-lg transition-all font-medium whitespace-nowrap text-sm">Home Decor</Link>
+                      <Link to="/shop?category=Wall Art" className="px-3 py-2 text-gray-700 hover:bg-teal-50 hover:text-teal-600 rounded-lg transition-all font-medium whitespace-nowrap text-sm">Wall Art</Link>
+                      <Link to="/shop?category=Bestselling" className="px-3 py-2 text-gray-700 hover:bg-teal-50 hover:text-teal-600 rounded-lg transition-all font-medium whitespace-nowrap text-sm">Bestselling</Link>
+                      <Link to="/shop?category=Hot & Fresh" className="px-3 py-2 text-gray-700 hover:bg-teal-50 hover:text-teal-600 rounded-lg transition-all font-medium whitespace-nowrap text-sm">Hot & Fresh</Link>
+                      <Link to="/shop?category=Gen Z" className="px-3 py-2 text-gray-700 hover:bg-teal-50 hover:text-teal-600 rounded-lg transition-all font-medium whitespace-nowrap text-sm">Gen Z</Link>
+                      <Link to="/shop?category=Graffiti Art" className="px-3 py-2 text-gray-700 hover:bg-teal-50 hover:text-teal-600 rounded-lg transition-all font-medium whitespace-nowrap text-sm">Graffiti Art</Link>
+                      <Link to="/shop?category=Modern Art" className="px-3 py-2 text-gray-700 hover:bg-teal-50 hover:text-teal-600 rounded-lg transition-all font-medium whitespace-nowrap text-sm">Modern Art</Link>
+                      <Link to="/shop?category=Animal" className="px-3 py-2 text-gray-700 hover:bg-teal-50 hover:text-teal-600 rounded-lg transition-all font-medium whitespace-nowrap text-sm">Animal</Link>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
               <Link
                 to="/shop-by-videos"
                 className="rounded-full px-4 py-2 text-sm"
