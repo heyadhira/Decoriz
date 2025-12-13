@@ -128,39 +128,37 @@ export function Navbar() {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-4">
-            {[
-              { to: '/', label: 'Home' },
-              { to: '/shop', label: 'Frames' },
-              { to: '/about', label: 'About us' },
-              { to: '/gallery', label: 'Gallery' },
-              { to: '/contact', label: 'Contact' },
-            ].map((item) => (
+              {[
+                { to: '/', label: 'Home' },
+                { to: '/shop', label: 'Frames' },
+                { to: '/about', label: 'About us' },
+                { to: '/gallery', label: 'Gallery' },
+                { to: '/contact', label: 'Contact' },
+              ].map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="rounded-full px-4 py-2 text-sm"
+                  style={{
+                    backgroundColor: isActive(item.to) ? (isDarkTheme ? '#111827' : 'white') : (isDarkTheme ? '#1f2937' : '#e9e5dc'),
+                    boxShadow: isActive(item.to) ? '0 0 0 2px #14b8a6' : 'none',
+                    fontWeight: 600,
+                  }}
+                >
+                  {item.label}
+                </Link>
+              ))}
               <Link
-                key={item.to}
-                to={item.to}
+                to="/shop-by-videos"
                 className="rounded-full px-4 py-2 text-sm"
                 style={{
-                  backgroundColor: isActive(item.to) ? (isDarkTheme ? '#111827' : 'white') : (isDarkTheme ? '#1f2937' : '#e9e5dc'),
-                  color: isDarkTheme ? '#e5e7eb' : '#1f2937',
-                  boxShadow: isActive(item.to) ? '0 0 0 2px #14b8a6' : 'none',
+                  backgroundColor: isActive('/shop-by-videos') ? (isDarkTheme ? '#111827' : 'white') : (isDarkTheme ? '#1f2937' : '#e9e5dc'),
+                  boxShadow: isActive('/shop-by-videos') ? '0 0 0 2px #14b8a6' : 'none',
                   fontWeight: 600,
                 }}
               >
-                {item.label}
+                Shop by Videos
               </Link>
-            ))}
-            <Link
-              to="/shop-by-videos"
-              className="rounded-full px-4 py-2 text-sm"
-              style={{
-                backgroundColor: isActive('/shop-by-videos') ? (isDarkTheme ? '#111827' : 'white') : (isDarkTheme ? '#1f2937' : '#e9e5dc'),
-                color: isDarkTheme ? '#e5e7eb' : '#1f2937',
-                boxShadow: isActive('/shop-by-videos') ? '0 0 0 2px #14b8a6' : 'none',
-                fontWeight: 600,
-              }}
-            >
-              Shop by Videos
-            </Link>
             
             {/* Decor by Room Dropdown */}
             <div
@@ -358,7 +356,7 @@ export function Navbar() {
 
             {/* Mobile Menu Button */}
             <button
-              className="md:hidden"
+              className="lg:hidden"
               style={{ color: isDarkTheme ? '#e5e7eb' : '#374151' }}
               onClick={() => setIsMenuOpen(!isMenuOpen)}
             >
@@ -370,7 +368,7 @@ export function Navbar() {
         {/* Mobile Menu */}
         {isMenuOpen && (
           <div
-  className="md:hidden py-4  px-6 space-y-3"
+  className="lg:hidden py-4  px-6 space-y-3"
   style={{ borderTop: isDarkTheme ? '1px solid #334155' : '1px solid #e5e7eb', zIndex: 1000, backgroundColor: isDarkTheme ? '#0f172a' : '#ffffff', position: 'relative' }}
 >
 
