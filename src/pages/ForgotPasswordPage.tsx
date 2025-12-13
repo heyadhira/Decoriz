@@ -107,7 +107,7 @@ export default function ForgotPasswordPage() {
         {/* LOGO + TITLE */}
         <div className="text-center mb-8">
           
-          <h1 className="text-3xl font-semibold text-gray-900 mb-2">
+          <h1 className="text-3xl font-semibold mb-2" style={{ color: 'var(--text-main)' }}>
             Forgot Password?
           </h1>
           <p className="text-gray-600 text-sm">
@@ -134,6 +134,7 @@ export default function ForgotPasswordPage() {
               placeholder="your@email.com"
               className="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-300 focus:ring-2 
                 focus:ring-[var(--primary)] focus:outline-none transition"
+              style={{ color: 'var(--text-main)' }}
             />
           </div>
 

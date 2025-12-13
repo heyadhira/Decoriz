@@ -509,6 +509,14 @@ body {
     top: calc(var(--spacing) * 4);
   }
 
+   .top-8 {
+    top: calc(var(--spacing) * 8);
+  }
+
+   .top-10 {
+    top: calc(var(--spacing) * 10);
+  }
+
   .top-24 {
     top: calc(var(--spacing) * 24);
   }
@@ -3026,47 +3034,189 @@ html {
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 1rem;
+
 }
 .hero-caption {
   margin-top: 0.75rem;
   color: rgba(255,255,255,0.9);
   font-size: clamp(0.875rem, 2.5vw, 1rem);
 }
+/* =====================================================
+   PAGE CONTENT OFFSET (Fixed Navbar Safe Spacing)
+   ===================================================== */
 
-/* Page content offset below fixed navbar */
-.content-offset { padding-top: 70px; }
-@media (max-width: 640px) { .content-offset { padding-top: 80px; } }
+/* =====================================================
+   PAGE CONTENT OFFSET (Fixed Navbar Safe Spacing)
+   ===================================================== */
 
-/* Responsive Navbar */
+/* Default Desktop */
+.content-offset {
+  padding-top: 72px;
+}
+
+/* Large Desktop (≥1280px) */
+@media (min-width: 1280px) {
+  .content-offset {
+    padding-top: 80px;
+  }
+}
+
+/* Extra Large Screens (≥1536px) */
+@media (min-width: 1536px) {
+  .content-offset {
+    padding-top: 88px;
+  }
+}
+
+/* Tablets */
+@media (max-width: 1024px) {
+  .content-offset {
+    padding-top: 76px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .content-offset {
+    padding-top: 88px;
+  }
+}
+
+/* Small Mobile */
+@media (max-width: 380px) {
+  .content-offset {
+    padding-top: 96px;
+  }
+}
+
+/* =====================================================
+   NAV CHIPS (Menu Buttons)
+   ===================================================== */
+
 .nav-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
   border-radius: 9999px;
+
+  /* Desktop default */
   padding: 10px 16px;
-  font-weight: 600;
+  font-weight: 500;
   font-size: 0.95rem;
+
   background: #e9e5dc;
   color: #1f2937;
-  transition: background .2s ease, box-shadow .2s ease;
+
+  white-space: nowrap;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
 }
-.nav-chip:hover { background: #f1eee7; }
+
+/* Hover */
+.nav-chip:hover {
+  background: #f1eee7;
+}
+
+/* Active */
 .nav-chip.active {
   background: #ffffff;
-  box-shadow: 0 0 0 2px #14b8a6 inset;
+  box-shadow: inset 0 0 0 2px #14b8a6;
 }
+
+/* Large Desktop */
+@media (min-width: 1280px) {
+  .nav-chip {
+    padding: 12px 20px;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}
+
+/* Extra Large Desktop */
+@media (min-width: 1536px) {
+  .nav-chip {
+    padding: 14px 24px;
+    font-size: 1.05rem;
+  }
+}
+
+/* Tablets */
 @media (max-width: 768px) {
-  .nav-chip { padding: 8px 12px; font-size: 0.9rem; }
+  .nav-chip {
+    padding: 8px 12px;
+    font-size: 0.9rem;
+  }
 }
+
+/* Mobile */
+@media (max-width: 640px) {
+  .nav-chip {
+    padding: 7px 10px;
+    font-size: 0.85rem;
+  }
+}
+
+/* =====================================================
+   SEARCH INPUT (Navbar Search)
+   ===================================================== */
 
 .nav-search-input {
   border-radius: 9999px;
   border: 1px solid #d1d5db;
+
   padding: 8px 2.75rem 8px 1rem;
-  width: clamp(160px, 22vw, 240px);
-  transition: box-shadow .2s ease, border-color .2s ease;
+
+  width: 220px;
+  font-size: 0.9rem;
+
+  background: #ffffff;
+  color: #1f2937;
+
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
+
+/* Large Desktop */
+@media (min-width: 1280px) {
+  .nav-search-input {
+    width: 260px;
+    font-size: 0.95rem;
+    padding: 10px 3rem 10px 1.25rem;
+  }
+}
+
+/* Extra Large Desktop */
+@media (min-width: 1536px) {
+  .nav-search-input {
+    width: 300px;
+    font-size: 1rem;
+  }
+}
+
+.nav-search-input::placeholder {
+  color: #9ca3af;
+}
+
 .nav-search-input:focus {
   border-color: #14b8a6;
-  box-shadow: 0 0 0 3px rgba(20,184,166,.12);
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.12);
   outline: none;
+}
+
+/* Tablets */
+@media (max-width: 768px) {
+  .nav-search-input {
+    width: clamp(160px, 40vw, 220px);
+    font-size: 0.85rem;
+  }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .nav-search-input {
+    width: 100%;
+    font-size: 0.85rem;
+    padding: 9px 2.5rem 9px 1rem;
+  }
 }
 
 

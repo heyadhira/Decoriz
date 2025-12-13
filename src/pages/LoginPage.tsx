@@ -56,7 +56,7 @@ export default function LoginPage() {
           
           </Link>
 
-          <h1 className="custom-heading">Sign in to your account</h1>
+          <h1 className="custom-heading" style={{ color: 'var(--text-main)' }}>Sign in to your account</h1>
         </div>
 
         {/* FORM */}
@@ -72,6 +72,7 @@ export default function LoginPage() {
               onChange={update}
               required
               className="w-full px-4 py-3 rounded-xl bg-white border border-gray-300 focus:ring-2 focus:ring-[var(--primary)] focus:outline-none transition"
+              style={{ color: 'var(--text-main)' }}
             />
           </div>
 
@@ -90,11 +91,12 @@ export default function LoginPage() {
               onChange={update}
               required
               className="w-full px-4 py-3 rounded-xl bg-white border border-gray-300 focus:ring-2 focus:ring-[var(--primary)] focus:outline-none transition"
+              style={{ color: 'var(--text-main)' }}
             />
           </div>
 
           {/* LOGIN BUTTON */}
-          <button type="submit" disabled={loading} className="premium-btn-white w-full">
+          <button type="submit" disabled={loading} className="premium-btn-white px-6 py-4 rounded-xl transition">
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>

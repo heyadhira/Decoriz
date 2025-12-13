@@ -93,10 +93,11 @@ export function Navbar() {
   return (
     <>
       <TopMarquee />
-    <nav className={`fixed top-0 left-0 right-0 z-50 mt-8  ${transparent ? '' : 'shadow-sm'}`} style={{ backgroundColor: transparent ? (isDarkTheme ? '#0f172a' : '#ffffff') : (isDarkTheme ? '#0f172a' : '#ffffff'), borderBottom: transparent ? 'none' : (isDarkTheme ? '1px solid #334155' : '1px solid #e5e7eb') }}>
+    <nav className={`fixed top-8 left-0 right-0 z-50 ${transparent ? '' : 'shadow-sm'}`} style={{ backgroundColor: transparent ? (isDarkTheme ? '#0f172a' : '#ffffff') : (isDarkTheme ? '#0f172a' : '#ffffff'), borderBottom: transparent ? 'none' : (isDarkTheme ? '1px solid #334155' : '1px solid #e5e7eb') }}>
     
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-6 xl:px-8">
+
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2">
@@ -162,7 +163,7 @@ export function Navbar() {
             </Link>
             
             {/* Decor by Room Dropdown */}
-            {/* <div
+            <div
               className="relative"
               onMouseEnter={() => setShowDecorDropdown(true)}
               onMouseLeave={() => setShowDecorDropdown(false)}
@@ -214,7 +215,7 @@ export function Navbar() {
                 </div>
               </div>
               )}
-            </div> */}
+            </div>
           </div>
 
           {/* Search Bar - Desktop */}
@@ -395,7 +396,7 @@ export function Navbar() {
             </Link>
 
             {/* Decor by Room - Mobile Collapsible */}
-            {/* <div className="py-2">
+            <div className="py-2">
               <button
                 onClick={() => setShowMobileDecorDropdown(!showMobileDecorDropdown)}
                 className="w-full flex items-center justify-between text-gray-700 font-semibold transition hover:text-teal-600"
@@ -471,7 +472,7 @@ export function Navbar() {
                 </Link>
               </div>
               )}
-            </div> */}
+            </div>
 
             <Link
               to="/about"

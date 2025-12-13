@@ -2,7 +2,7 @@ import React, { useState, useContext } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { toast } from 'sonner';
-import logo from "../assets/logo.png";
+import logo from "../assets/logo-r.png";
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 
@@ -69,7 +69,7 @@ export default function SignupPage() {
             </span>
           </Link>
 
-          <h1 className="custom-heading">Create your account</h1>
+          <h1 className="custom-heading" style={{ color: 'var(--text-main)' }}>Create your account</h1>
         </div>
 
         {/* FORM */}
@@ -85,6 +85,7 @@ export default function SignupPage() {
               onChange={update}
               required
               className="w-full px-4 py-3 rounded-xl bg-white border border-gray-300 focus:ring-2 focus:ring-[var(--primary)] focus:outline-none transition"
+              style={{ color: 'var(--text-main)' }}
             />
           </div>
 
@@ -98,6 +99,7 @@ export default function SignupPage() {
               onChange={update}
               required
               className="w-full px-4 py-3 rounded-xl bg-white border border-gray-300 focus:ring-2 focus:ring-[var(--primary)] focus:outline-none transition"
+              style={{ color: 'var(--text-main)' }}
             />
           </div>
 
@@ -111,6 +113,7 @@ export default function SignupPage() {
               onChange={update}
               required
               className="w-full px-4 py-3 rounded-xl bg-white border border-gray-300 focus:ring-2 focus:ring-[var(--primary)] focus:outline-none transition"
+              style={{ color: 'var(--text-main)' }}
             />
           </div>
 
@@ -124,11 +127,12 @@ export default function SignupPage() {
               onChange={update}
               required
               className="w-full px-4 py-3 rounded-xl bg-white border border-gray-300 focus:ring-2 focus:ring-[var(--primary)] focus:outline-none transition"
+              style={{ color: 'var(--text-main)' }}
             />
           </div>
 
           {/* BUTTON */}
-          <button type="submit" disabled={loading} className="premium-btn-white w-full">
+          <button type="submit" disabled={loading} className="premium-btn-white px-6 py-4 rounded-xl transition">
             {loading ? 'Creating account…' : 'Sign Up'}
           </button>
         </form>

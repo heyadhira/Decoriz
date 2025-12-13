@@ -192,7 +192,7 @@ export default function DecorByRoomPage() {
         <div className="flex flex-col lg:flex-row gap-8">
 
           {/* Sidebar Filters - Same as Shop Page */}
-          <div className="hidden lg:block lg:w-64 bg-white rounded-lg shadow-sm p-6">
+          {/* <div className="hidden lg:block lg:w-64 bg-white rounded-lg shadow-sm p-6">
             <div className="flex items-center gap-2 mb-6">
               <h2 className="text-xl" style={{ fontWeight: 700, color: '#1f2937' }}>
                 Filters
@@ -240,7 +240,7 @@ export default function DecorByRoomPage() {
               <button onClick={clearFilters} className="flex-1 py-3 rounded-lg border-2 border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition">Clear</button>
               <button onClick={() => setShowFilters(false)} className="flex-1 py-3 border-2  border-gray-300 rounded-lg bg-teal-600 text-black font-semibold hover:bg-teal-700 transition">Show {filteredProducts.length} Products</button>
             </div>
-          </div>
+          </div> */}
 
           {/* Products Grid */}
           <div className="flex-1">
